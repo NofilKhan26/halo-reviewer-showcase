@@ -1,0 +1,10 @@
+.env
+.env.*
+.venv/
+__pycache__/
+.pytest_cache/
+outputs/
+data/private/
+*.safetensors
+*.pt
+*.sqlite*
