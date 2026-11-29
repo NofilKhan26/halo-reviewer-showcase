@@ -50,21 +50,31 @@ The [GPU report](evidence/run018-report.json) records the success payload printe
 
 ## Experiment notebooks
 
-The first three notebooks document the original training and evaluation workflows. Execution requires the private research checkout and inputs listed in each notebook. The checkpoint smoke generates its own synthetic inputs.
+The historical notebooks document the original training and evaluation workflows. Execution requires the private research checkout and inputs listed in each notebook. The checkpoint smoke generates its own synthetic inputs.
 
 | Run | Notebook |
 |---|---|
+| RUN-002 / RUN-003 | [Prompt-matched base evaluation](notebooks/eval_prompt_matched_baseline_colab_l4.ipynb) |
+| Early SFT | [Supervised training pilot](notebooks/admission_pilot.ipynb) |
+| Early SFT | [Corrective-prompt development evaluation](notebooks/admission_corrective_inference.ipynb) |
+| Early SFT | [Frozen holdout protocol](notebooks/admission_final_holdout.ipynb) |
 | RUN-013 | [50-step Qwen pilot comparing vanilla GRPO and Explicit GR](notebooks/task3_l4_falsification_pilot.ipynb) |
 | RUN-014 and RUN-015 | [Three-arm ablation and frozen 100-PR holdout evaluation](notebooks/task4_thesis_and_holdout_a100.ipynb) |
 | RUN-016 | [Ministral and gpt-oss partner transfer](notebooks/task6_multipartner_transfer.ipynb) |
 | RUN-018 | [Single-GPU checkpoint recovery](notebooks/halo_10step_gpu_smoke.ipynb) |
 
+## Implementation and validation
+
+The [early SFT trainer](scripts/train_sft_trl_fallback.py) and [original scoring implementation](scripts/verifier.py) document the baseline. The [holdout lock manifest](notebooks/admission_final_holdout.lock.json) records the historical prompt, dataset and adapter hashes. The [RUN-004 aggregate report](evidence/run004-calibration.json) contains counters extracted from the saved live calibration artifact for 28 audited development cases.
+
+The [native Halo launcher](scripts/train_halo.py) installs the [checkpoint recovery](scripts/halo_checkpoint.py) and [multi-objective GRPO](scripts/halo_grpo.py) implementations. Their [checkpoint tests](tests/test_halo_checkpoint.py) and [gradient tests](tests/test_halo_grpo.py) use small fixtures. The [Modal parity probe](scripts/smoke_modal_gate1.py) exercises a separately deployed verifier.
+
 ## Reproduce a check
 
-From this repository root, run the offline unit suite with Python 3.11+ and PyTorch installed.
+From the repository root, use Python 3.11+ with PyTorch, datasets and pytest installed. The offline suite covers verifier behavior, holdout scoring on synthetic inputs, gradient updates, and checkpoint recovery.
 
 ```sh
-python -m unittest discover -s tests
+python -m pytest -q tests
 ```
 
 For the GPU recovery check, upload the notebook to consumer Colab and run its four code cells in order. Use Python 3.12, CUDA PyTorch 2.11 and one BF16-capable GPU with at least 20 GiB VRAM. No API credentials are required. The notebook stages the public pinned model, generates its synthetic fixture, runs the split and control schedules, and writes the verification report to Drive. Disconnect the runtime after saving the report.

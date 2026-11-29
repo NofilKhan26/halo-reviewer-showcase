@@ -1,0 +1,9 @@
+{
+  "mode": "live",
+  "judge_model": "gemini:gemini-3.8-flash",
+  "total_prs": 28,
+  "exact_agree": 28,
+  "agreement_pct": 100.0,
+  "essential_agree": 28,
+  "hallucination_agree": 28
+}

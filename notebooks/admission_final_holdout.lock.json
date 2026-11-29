@@ -1,0 +1,151 @@
+{
+  "schema_version": 1,
+  "lock_policy": "One-time independent benchmark. Do not tune the locked configuration using holdout results.",
+  "run_id": "admission-final-holdout-01",
+  "project": {
+    "repository": "https://github.com/NofilKhan26/pr-reviewer-halo.git",
+    "revision": "d1caa4e3bd684af34ff87d04b37ec8d2442a0a29"
+  },
+  "audited_corrective_notebook": {
+    "path": "notebooks/admission_corrective_inference.ipynb",
+    "sha256": "3a3d593d2af99744e819602a868702e141eb080523f13560fbe7d2bbb4cea46d"
+  },
+  "model": {
+    "repository": "Qwen/Qwen3-4B-Instruct-2507",
+    "revision": "cdbee75f17c01a7cc42f958dc650907174af0554"
+  },
+  "adapter": {
+    "source": "admission-pilot-01/training/adapter_export",
+    "sha256": "647fb1ecef80209974880b2170a0a3b03723d345e154bb3ed674a1ec4ea929a1",
+    "files_sha256": {
+      "adapter_config.json": "1ced7f140c571b49ffa1c92d1d4bb9e2f15113a8398809803f1a98cad9cc8e72",
+      "adapter_model.safetensors": "647fb1ecef80209974880b2170a0a3b03723d345e154bb3ed674a1ec4ea929a1",
+      "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+      "tokenizer_config.json": "fed1bd317e1d5c4b32af689a7dec579e51392ba41942ec94a8dfba8ba85deefd",
+      "merges.txt": "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5",
+      "vocab.json": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+      "special_tokens_map.json": "76862e765266b85aa9459767e33cbaf13970f327a0e88d1c65846c2ddd3a1ecd",
+      "added_tokens.json": "c0284b582e14987fbd3d5a2cb2bd139084371ed9acbae488829a1c900833c680"
+    }
+  },
+  "transformation": {
+    "notebook_cell": "corrective-core",
+    "entry_point": "transform_messages",
+    "source_encoding": "UTF-8, including the extracted string's leading and trailing newlines",
+    "sha256": "473f4a4d5fd5b4432b4fd3ce1c49669f07615319b429c4c92aabb61dc9114fbf",
+    "inference_wrapper_sha256": "3f0ef70d78d69232d3289e8240be5e9a3172f7b587d1f86832d6c7c1464dd400",
+    "combined_program_sha256": "7b6c5ee256e3186055a0aad69eb263b032f6c2081dc2b8f2bda7fb67ad1c8829",
+    "implementation": "The exact CORRECTIVE_CORE and CORRECTIVE_RUNNER strings from the audited notebook are embedded in the final notebook. The transformer numbers eligible added lines using unified-diff new-file coordinates, retains the original system message, and requests at most two one-sentence findings."
+  },
+  "dependencies": {
+    "explicit_pins": [
+      "transformers==4.51.3",
+      "trl==0.15.2",
+      "peft==0.14.0",
+      "accelerate==1.4.0",
+      "datasets==3.3.2",
+      "safetensors==0.5.3",
+      "pyyaml==6.0.4"
+    ],
+    "cuda_policy": "Preserve the preinstalled CUDA PyTorch stack; constrain and inspect the pip plan before installation. Original transitive and CUDA package versions were not captured in the supplied dev artifacts. Record final runtime versions separately."
+  },
+  "decoding": {
+    "precision": "bf16",
+    "native_bf16_required": true,
+    "attn_implementation": "sdpa",
+    "do_sample": false,
+    "batch_size": 4,
+    "max_input_tokens": 2048,
+    "max_new_tokens": 384,
+    "padding_side": "left",
+    "temperature": null,
+    "top_p": null,
+    "top_k": null,
+    "use_cache": true,
+    "eos_token": "<|im_end|>",
+    "pad_token": "<|endoftext|>",
+    "decode": "skip_special_tokens=True, then strip surrounding whitespace"
+  },
+  "evaluation": {
+    "verifier_version": "2.0",
+    "frozen_path": "data/v1/eval_heldout.jsonl",
+    "frozen_sha256": "d8158558a1b85d7538c3da96ae2a51ff6f13dd01ef73751dc6281b7e7989496d",
+    "frozen_rows": 100,
+    "development_sha256": "3bbe0e4ed4fa512c963985689969c9f9ed4676382c6da3e04b7a1a6b9a0c3dd5",
+    "verified_development_metrics": {
+      "base": {
+        "verifier_version": "2.0",
+        "num_examples": 100,
+        "mean_reward": -0.13,
+        "schema_validity_pct": 100,
+        "invalid_ref_rate_pct": 44.16,
+        "bug_recall_pct": 15.79,
+        "clean_abstention_pct": 0,
+        "duplicate_comment_count": 0,
+        "unrelated_comment_count": 67,
+        "counts": {
+          "valid_schema": 100,
+          "total_comments": 154,
+          "invalid_refs": 68,
+          "duplicate_comments": 0,
+          "unrelated_comments": 67,
+          "expected_bugs": 76,
+          "matched_bugs": 12,
+          "clean_prs": 35,
+          "clean_abstentions": 0
+        }
+      },
+      "original_adapter": {
+        "verifier_version": "2.0",
+        "num_examples": 100,
+        "mean_reward": -0.039,
+        "schema_validity_pct": 95,
+        "invalid_ref_rate_pct": 41.23,
+        "bug_recall_pct": 15.79,
+        "clean_abstention_pct": 8.57,
+        "duplicate_comment_count": 0,
+        "unrelated_comment_count": 55,
+        "counts": {
+          "valid_schema": 95,
+          "total_comments": 114,
+          "invalid_refs": 47,
+          "duplicate_comments": 0,
+          "unrelated_comments": 55,
+          "expected_bugs": 76,
+          "matched_bugs": 12,
+          "clean_prs": 35,
+          "clean_abstentions": 3
+        }
+      },
+      "corrective": {
+        "verifier_version": "2.0",
+        "num_examples": 100,
+        "mean_reward": 0.612,
+        "schema_validity_pct": 100,
+        "invalid_ref_rate_pct": 0,
+        "bug_recall_pct": 28.95,
+        "clean_abstention_pct": 100,
+        "duplicate_comment_count": 0,
+        "unrelated_comment_count": 0,
+        "counts": {
+          "valid_schema": 100,
+          "total_comments": 22,
+          "invalid_refs": 0,
+          "duplicate_comments": 0,
+          "unrelated_comments": 0,
+          "expected_bugs": 76,
+          "matched_bugs": 22,
+          "clean_prs": 35,
+          "clean_abstentions": 35
+        }
+      }
+    }
+  },
+  "limitations": [
+    "No base-model corrective-prompt control; the experiment does not isolate the adapter's contribution.",
+    "Corrective dev recall was 22/76 across two scenario families; 43 buggy dev examples received empty reviews.",
+    "Verifier v2.0 uses grounded anchors and keyword matching; credit does not establish semantic correctness.",
+    "The two-finding limit is a prompt instruction. No repair, filtering, or structured decoding is added.",
+    "Telemetry stores token counts and termination categories, rather than raw token IDs. Historical always-abstain exposure was reported before this benchmark."
+  ]
+}

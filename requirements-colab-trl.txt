@@ -1,0 +1,15 @@
+# Pinned GPU dependencies for the Colab SFT-only Hugging Face TRL fallback.
+# Use ONLY on Colab/GPU if Halo v1.2.0 (3e9564788ad5456ff25a431674734a4805a2fd3b)
+# fails the 6-unit compatibility smoke test.
+# Do NOT install these packages into the local CPU development `.venv`.
+# Note: Do NOT assume standard TRL GRPO equals Halo Offline GRPO.
+
+torch==2.5.1
+transformers==4.51.3
+trl==0.15.2
+peft==0.14.0
+accelerate==1.4.0
+datasets==3.3.2
+bitsandbytes==0.45.3
+safetensors==0.5.3
+pyyaml==6.0.4

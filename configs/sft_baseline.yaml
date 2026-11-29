@@ -1,0 +1,83 @@
+# ==============================================================================
+# Executable Halo v1.2.0 SFT Recipe (Colab SFT-First Pathway)
+# ==============================================================================
+# Pinned Halo revision: v1.2.0 (3e9564788ad5456ff25a431674734a4805a2fd3b)
+# Pinned Base Model:    Qwen/Qwen3-4B-Instruct-2507 @ cdbee75f17c01a7cc42f958dc650907174af0554
+# Launch command:       python scripts/train_halo.py --halo-root /content/halo-repo sft configs/sft_baseline.yaml
+#
+# Budget & Fallback Policy (see PLAN.md Version 4):
+#   - Base/SFT pathway cap: 66 Colab compute units (includes 6u hard cap for
+#     Halo v1.2.0 Colab compatibility smoke test).
+#   - If Halo v1.2.0 fails the 6u smoke test, pivot immediately to the pinned
+#     Hugging Face TRL SFT fallback (`scripts/train_sft_trl_fallback.py` +
+#     `requirements-colab-trl.txt`).
+#
+# Evaluation & Zero-Leakage Guardrails (see AGENTS.md):
+#   - Automatic train/val splitting is disabled (omit test_size,
+#     `eval_strategy: "no"`) so curated evaluation stays external via
+#     `scripts/eval_model.py` against `data/v1/dev.jsonl`.
+#   - NEVER read, sample, or modify frozen `data/v1/eval_heldout.jsonl` during
+#     training or checkpoint selection.
+# ==============================================================================
+
+# --- Model ---
+model_name_or_path: Qwen/Qwen3-4B-Instruct-2507
+model_revision: cdbee75f17c01a7cc42f958dc650907174af0554
+attn_implementation: sdpa
+
+# --- Dataset ---
+dataset:
+  - data/v1/sft_train.jsonl
+conversation_field: messages
+assistant_message_template: "<|im_start|>assistant\n"
+
+# --- LoRA ---
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+lora_target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - o_proj
+  - gate_proj
+  - up_proj
+  - down_proj
+lora_task_type: CAUSAL_LM
+
+# --- Training ---
+per_device_train_batch_size: 2
+gradient_accumulation_steps: 8
+num_train_epochs: 2.0
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+optim: adamw_torch
+learning_rate: 2.0e-5
+max_grad_norm: 1.0
+lr_scheduler_type: cosine
+warmup_steps: 0.05
+bf16: true
+seed: 2026
+
+# --- Sequence Length & Packing ---
+max_length: 2048
+packing: false
+
+# --- Output (Durable Google Drive mount + resumable step checkpoints) ---
+output_dir: /content/drive/MyDrive/pr-reviewer-halo/outputs/v1_sft_baseline
+save_strategy: steps
+save_steps: 10
+eval_strategy: "no"
+save_total_limit: 3
+save_only_model: false
+
+# --- Logging ---
+logging_steps: 5
+logging_first_step: true
+report_to: none
+
+# --- Data ---
+dataloader_num_workers: 2
+remove_unused_columns: true

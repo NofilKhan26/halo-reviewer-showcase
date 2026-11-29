@@ -1,0 +1,69 @@
+# ==============================================================================
+# Halo Offline GRPO Configuration (DEFERRED / CONDITIONAL)
+# ==============================================================================
+# STATUS: DEFERRED / CONDITIONAL
+#   Blocked pending semantic reward remediation, SFT checkpoint restore
+#   verification, v1 dataset validation, and a separate short GRPO handoff
+#   smoke test. Do NOT launch until all release gates pass.
+#
+# Pinned Halo revision: v1.2.0 (3e9564788ad5456ff25a431674734a4805a2fd3b)
+# Note: Do NOT assume standard Hugging Face `trl` GRPO equals Halo Offline GRPO.
+#
+# Guardrails (see AGENTS.md & PLAN.md Version 4):
+#   - Validate `data/v1/offline_grpo.jsonl` via `validate_offline_grpo_jsonl()`
+#     and verify Halo chat format in `data/v1/offline_grpo_halo.jsonl`.
+#   - Validate exact Halo v1.2.0 Offline GRPO keys against `whitecircle/halo/examples/`.
+#   - NEVER read, sample, or modify the frozen `data/v1/eval_heldout.jsonl` during training.
+# ==============================================================================
+
+experiment_name: pr-reviewer-v1-offline-grpo
+status: DEFERRED / CONDITIONAL
+seed: 2026
+verifier_version: "2.0"
+
+release_gates:
+  semantic_reward_remediation_required: true
+  sft_checkpoint_restore_verified: false
+  v1_dataset_validated: true
+  short_grpo_handoff_smoke_test_passed: false
+  blocking_note: >-
+    DEFERRED / CONDITIONAL: Blocked pending semantic reward remediation and
+    GRPO handoff gates (SFT checkpoint restore + short GRPO handoff smoke test).
+
+halo:
+  version: v1.2.0
+  commit: 3e9564788ad5456ff25a431674734a4805a2fd3b
+  launcher: scripts/train_halo.py
+  schema_validation_required: true
+
+budget:
+  conditional_allocation_units: 54
+  released: false
+
+init_checkpoint: outputs/v1_sft_baseline
+
+dataset:
+  train_file: data/v1/offline_grpo_halo.jsonl
+  dev_eval_file: data/v1/dev.jsonl
+  provenance_file: data/v1/offline_grpo.jsonl
+  prompt_key: prompt
+  completions_key: completions
+  rewards_key: rewards
+  format: halo_chat_offline_grpo
+
+output_dir: outputs/v1_offline_grpo
+
+# Copy these flags into a native Halo Offline GRPO YAML for the gated pilot.
+optimization_track:
+  use_gradient_regularization: true
+  gr_gamma: 0.001
+  gr_eps: 0.001
+  kl_beta: 0.0
+  advantage_mode: multi_objective
+  gradient_accumulation_steps: 1
+  disable_dropout: true
+  use_liger_kernel: false
+  use_chunked_grpo_logprobs: false
+  bf16: false
+  fp16: false
+  save_only_model: false
