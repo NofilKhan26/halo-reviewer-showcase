@@ -4,6 +4,12 @@ An open-weight model reads a pull-request diff and returns line-grounded securit
 
 We built a verifier that checks the explanation behind each finding, trained a reviewer against it, and ported the training and checkpoint logic to native Halo. At deployment the student reviews the diff on its own. Frontier judges supply training rewards and independent evaluation.
 
+## RUN-013 · What the reviewer learned in the pilot
+
+On 20 audited development PRs, Qwen2.5-Coder-7B improved from 4 to 9 gold passes over 50 GRPO steps. At step 50, the grounding check accepted 12 reviews and the gold rubric accepted 9. That gap motivated the three-arm experiment with a semantic training judge. The right panel shows how the reward treats common review outcomes.
+
+![Development pilot and verifier reward values](docs/assets/run013_gain_and_calibration.png)
+
 ## Results on 100 held-out PRs
 
 | Qwen2.5-Coder-7B | Base | After 80 GRPO steps |
@@ -16,6 +22,19 @@ We built a verifier that checks the explanation behind each finding, trained a r
 All three training arms reached these counts. The nine additional gold passes came from cleaner abstention decisions. Detecting bugs across unseen CWE families remains the open research question.
 
 ![Base and three training arms on the frozen holdout](docs/assets/run015_holdout_4model.png)
+
+## RUN-016 · Transferring the training loop to two model families
+
+We ran 20 Explicit GR steps per model on an A100-80GB using live Modal verification. Each model was evaluated on 20 audited development PRs, including seven clean PRs.
+
+| Student | Valid format, step 0 → 20 | Cross-family gold, step 0 → 20 | Clean abstentions at step 20 |
+|---|---:|---:|---:|
+| Ministral-8B-Instruct-2410 | 20/20 → 20/20 | 2/20 → 0/20 | 0/7 |
+| gpt-oss-20b | 19/20 → 19/20 | 8/20 → 8/20 | 6/7 |
+
+Ministral produced valid output on every example, yet flagged all seven clean PRs. That observation motivates testing cold-start supervision before further RL. For gpt-oss, handling Harmony output raised step-zero format validity from 0% to 95% **before training**. Gold then stayed flat across the 20 steps. The two runs used different cross-family gold judges (gpt-oss-120b for Ministral and Nemotron for gpt-oss), so the clearest comparison is each model against its own starting point.
+
+![RUN-016 format, gold pass and gradient norms across the partner runs](docs/assets/run016_partner_transfer.png)
 
 ## How to verify the results
 
