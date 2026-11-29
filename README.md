@@ -48,6 +48,17 @@ The [GPU report](evidence/run018-report.json) records the success payload printe
 - **Partner integration.** A live Modal worker matched the local verifier on five cases and rejected both requests containing forbidden reference fields. A 20-step transfer run exercised two additional student families and a free cross-family OpenRouter fallback. [Worker](modal_app/gate1_verifier.py) · [Transfer results](docs/study.md#partner-transfer)
 - **Checkpoint recovery.** Native Halo resumed a single-GPU run from step 5. The split run matched an uninterrupted control through step 10 across training traces, adapters, optimizer, scheduler, and RNG state. [Reported result](evidence/run018-report.json) · [Runnable notebook](notebooks/halo_10step_gpu_smoke.ipynb)
 
+## Experiment notebooks
+
+The first three notebooks document the original training and evaluation workflows. Execution requires the private research checkout and inputs listed in each notebook. The checkpoint smoke generates its own synthetic inputs.
+
+| Run | Notebook |
+|---|---|
+| RUN-013 | [50-step Qwen pilot comparing vanilla GRPO and Explicit GR](notebooks/task3_l4_falsification_pilot.ipynb) |
+| RUN-014 and RUN-015 | [Three-arm ablation and frozen 100-PR holdout evaluation](notebooks/task4_thesis_and_holdout_a100.ipynb) |
+| RUN-016 | [Ministral and gpt-oss partner transfer](notebooks/task6_multipartner_transfer.ipynb) |
+| RUN-018 | [Single-GPU checkpoint recovery](notebooks/halo_10step_gpu_smoke.ipynb) |
+
 ## Reproduce a check
 
 From this repository root, run the offline unit suite with Python 3.11+ and PyTorch installed.
