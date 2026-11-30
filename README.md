@@ -1,8 +1,28 @@
 # Halo Security PR Reviewer
 
-An open-weight model reads a pull-request diff and returns line-grounded security findings or an empty list. A useful reviewer has to do both well. In our first supervised run, it produced valid JSON on every example but returned an empty list on 61 of 65 buggy PRs.
+The open-weight student reviews a pull-request diff on its own. **Pure-LLM deployment uses 0 SAST wrappers and makes 0 inference API calls.** Each completion contains a `<think>...</think>` block followed by a JSON array. A clean review returns `[]` after the block. Each finding has exactly six keys, as in this illustrative completion:
 
-We built a verifier that checks the explanation behind each finding, trained a reviewer against it, and ported the training and checkpoint logic to native Halo. At deployment the student reviews the diff on its own. Frontier judges supply training rewards and independent evaluation.
+```text
+<think>The added line hashes a password with MD5.</think>
+[{"file":"auth.py","line_start":10,"line_end":10,"cwe":"CWE-328","root_cause":"The password is stored using unsalted MD5.","fix":"Use a salted password hashing function such as Argon2id."}]
+```
+
+**Why train a verifier?** Under the same corrective prompt, base Qwen3-4B returned `[]` on 15/65 buggy PRs (RUN-002) and the SFT model did so on 61/65 (RUN-001). The base scored 24.29% recall under the v2.0 heuristic (17/70 labeled bugs). Manual review confirmed a correct diagnosis on 0/65 buggy PRs after SFT. The empty-review counts provide the direct comparison across models.
+
+On `v1-eval-0005`, the old verifier credited a fabricated “scrypt timing attack” on an MD5 password-hashing change. Gate 2 scored that diagnosis −0.75 despite the line match. The revised reward floor also puts malformed output below an empty review on a buggy PR (`-1.25 < -1.0`).
+
+```mermaid
+flowchart TD
+    A["Student training rollouts"] --> B["Modal Gate 1: format and line grounding"]
+    B -->|"Eligible finding"| C["Gate2Cache"]
+    C -->|"Cache miss"| D["Cross-family Gate 2: semantic rubric"]
+    D -->|"Store verdict"| C
+    B --> E["RLR3-masked MO-GRPO advantages"]
+    C -->|"Semantic verdict"| E
+    E --> F["Explicit GR update: FP32 LoRA finite-difference HVP, kl_beta=0.0"]
+```
+
+The diagram shows the full training arm. Independent gold evaluation uses a separate judge family.
 
 ## RUN-013 · What the reviewer learned in the pilot
 
@@ -10,16 +30,18 @@ On 20 audited development PRs, Qwen2.5-Coder-7B improved from 4 to 9 gold passes
 
 ![Development pilot and verifier reward values](docs/assets/run013_gain_and_calibration.png)
 
-## Results on 100 held-out PRs
+## RUN-015 · Results on 100 held-out PRs
 
-| Qwen2.5-Coder-7B | Base | After 80 GRPO steps |
-|---|---:|---:|
-| Strict output format | 78/100 | 99/100 |
-| Correct abstentions on clean PRs | 22/35 | 31/35 |
-| Buggy PRs passing the gold rubric | 9/65 | 9/65 |
-| Overall gold passes | 31/100 | 40/100 |
+RUN-014/015 maintained three distinct model families: Qwen for the student, `gemini-3.8-flash` for the in-loop semantic judge in the full-verifier arms, and `groq:openai/gpt-oss-120b` for independent gold evaluation of all four checkpoints.
 
-All three training arms reached these counts. The nine additional gold passes came from cleaner abstention decisions. Detecting bugs across unseen CWE families remains the open research question.
+| Qwen2.5-Coder-7B checkpoint | Strict format | Clean abstention | Buggy PR gold | Overall gold | Hallucinated mechanism on buggy PRs |
+|---|---:|---:|---:|---:|---:|
+| Base | 78/100 | 22/35 | 9/65 | 31/100 | 3/65 (4.62%) |
+| `vanilla-proxy`, step 80 | 99/100 | 31/35 | 9/65 | 40/100 | 3/65 (4.62%) |
+| `vanilla-v3`, step 80 | 99/100 | 31/35 | 9/65 | 40/100 | 2/65 (3.08%) |
+| `explicit-gr-v3`, step 80 | 99/100 | 31/35 | 9/65 | 40/100 | 4/65 (6.15%) |
+
+All nine additional gold passes came from correct clean abstentions. The observed hallucination difference between the base and `vanilla-v3` amounts to one buggy PR.
 
 ![Base and three training arms on the frozen holdout](docs/assets/run015_holdout_4model.png)
 
@@ -38,7 +60,7 @@ Ministral produced valid output on every example, yet flagged all seven clean PR
 
 ## How to verify the results
 
-The table and chart report RUN-015 on a frozen private split. The [evaluation code](scripts/eval_v3_holdout.py) shows the split hash check, per-PR scoring and aggregation. The clean and buggy counts sum to the overall gold score in each column. Regrading individual PRs requires the original evaluation data, predictions and reference labels.
+The four-checkpoint table and holdout chart report RUN-015 on a frozen private split. The [evaluation code](scripts/eval_v3_holdout.py) shows the split hash check, per-PR scoring and aggregation. The clean and buggy counts sum to the overall gold score for each checkpoint. Regrading individual PRs requires the original evaluation data, predictions and reference labels.
 
 The [GPU report](evidence/run018-report.json) records the success payload printed by RUN-018. The public notebook lets a reader independently test checkpoint recovery with synthetic inputs. Its verifier checks the per-step traces and compares the actual checkpoint tensors and optimizer, scheduler and RNG states. The offline tests exercise implementation behavior separately from these training runs.
 
@@ -47,6 +69,12 @@ The [GPU report](evidence/run018-report.json) records the success payload printe
 - **Reward design.** A deterministic first stage checks output structure and line grounding. A separate model grades the diagnosis and proposed fix. The rubric rejected a fabricated mechanism that the earlier keyword scorer had credited. [Verifier](verifier_v3.py) · [Judge rubric](prompts/verifier_v3_judge.txt)
 - **Partner integration.** A live Modal worker matched the local verifier on five cases and rejected both requests containing forbidden reference fields. A 20-step transfer run exercised two additional student families and a free cross-family OpenRouter fallback. [Worker](modal_app/gate1_verifier.py) · [Transfer results](docs/study.md#partner-transfer)
 - **Checkpoint recovery.** Native Halo resumed a single-GPU run from step 5. The split run matched an uninterrupted control through step 10 across training traces, adapters, optimizer, scheduler, and RNG state. [Reported result](evidence/run018-report.json) · [Runnable notebook](notebooks/halo_10step_gpu_smoke.ipynb)
+
+## Competition and partner roadmap
+
+For the December 1–10 White Circle Halo Competition, the first question is whether balanced multi-CWE chain-of-thought SFT can improve the 9/65 unseen-CWE buggy recall measured in RUN-015 while retaining clean abstention. The planned training mix is at least 50% buggy PRs, drawing on CleanVul, PrimeVul paired pre/post-fix examples, and R2Vul. Development data guides recipe selection; the frozen holdout is reserved for evaluation.
+
+RUN-018 established exact checkpoint recovery on one GPU. The proposed Nebius multi-GPU Halo GRPO work starts with implementing and verifying multi-rank Explicit GR. The plan also calls for evaluating the White Circle Policy API in Gate 2 and serving the standalone Pure-LLM student on Baseten. Partner sweeps would reuse the Modal worker and OpenRouter judge routing exercised in RUN-016, extend the Mistral and `openai/gpt-oss` experiments, and add Gemma and Nemotron student runs.
 
 ## Experiment notebooks
 
@@ -64,6 +92,8 @@ The historical notebooks document the original training and evaluation workflows
 | RUN-018 | [Single-GPU checkpoint recovery](notebooks/halo_10step_gpu_smoke.ipynb) |
 
 ## Implementation and validation
+
+The [configs](configs/) preserve the historical Phase-0 gated planning manifests. The smoke notebook embeds its own copy of the offline manifest and reads `optimization_track` for native Halo flags.
 
 The [early SFT trainer](scripts/train_sft_trl_fallback.py) and [original scoring implementation](scripts/verifier.py) document the baseline. The [holdout lock manifest](notebooks/admission_final_holdout.lock.json) records the historical prompt, dataset and adapter hashes. The [RUN-004 aggregate report](evidence/run004-calibration.json) contains counters extracted from the saved live calibration artifact for 28 audited development cases.
 

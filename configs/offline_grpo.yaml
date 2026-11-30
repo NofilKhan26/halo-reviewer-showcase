@@ -1,20 +1,7 @@
-# ==============================================================================
-# Halo Offline GRPO Configuration (DEFERRED / CONDITIONAL)
-# ==============================================================================
-# STATUS: DEFERRED / CONDITIONAL
-#   Blocked pending semantic reward remediation, SFT checkpoint restore
-#   verification, v1 dataset validation, and a separate short GRPO handoff
-#   smoke test. Do NOT launch until all release gates pass.
-#
-# Pinned Halo revision: v1.2.0 (3e9564788ad5456ff25a431674734a4805a2fd3b)
-# Note: Do NOT assume standard Hugging Face `trl` GRPO equals Halo Offline GRPO.
-#
-# Guardrails (see AGENTS.md & PLAN.md Version 4):
-#   - Validate `data/v1/offline_grpo.jsonl` via `validate_offline_grpo_jsonl()`
-#     and verify Halo chat format in `data/v1/offline_grpo_halo.jsonl`.
-#   - Validate exact Halo v1.2.0 Offline GRPO keys against `whitecircle/halo/examples/`.
-#   - NEVER read, sample, or modify the frozen `data/v1/eval_heldout.jsonl` during training.
-# ==============================================================================
+# Historical Phase-0 planning manifest for the conditional offline GRPO pilot.
+# The gates below record the original release decision. RUN-018 exercised a
+# separate synthetic checkpoint smoke using native flags from optimization_track.
+# The smoke notebook embeds its own manifest. Keep the frozen holdout evaluation-only.
 
 experiment_name: pr-reviewer-v1-offline-grpo
 status: DEFERRED / CONDITIONAL
